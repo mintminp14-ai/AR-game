@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AR 서바이벌 사격</title>
+<meta name="claude:search" content="휴대폰 가로 화면에서 후면 카메라 위에 조준점과 돌격소총을 얹어 친구를 쏘는 AR 서바이벌 사격 게임. 카메라 속 사람을 자동으로 감지해 명중과 처치를 판정한다. 1대1 모드와 일반 모드가 있고 어두운 군용 HUD 느낌이다. 레이저태그나 AR 슈팅과 비슷하다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+:root{--bg:#0d1311;--ink:#eef3ec;--sig:#7ee8d2;--hit:#ff4d3d;--dim:rgba(13,19,17,.74);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1311;--ink:#eef3ec;--dim:rgba(13,19,17,.74)}}
+:root[data-theme="dark"]{--bg:#0d1311;--ink:#eef3ec;--dim:rgba(13,19,17,.74)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Chakra Petch','Apple SD Gothic Neo','Noto Sans KR',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#stage{position:fixed;inset:0}
+#gun{position:fixed;transform-origin:0 50%;pointer-events:none}
+#gun svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+#gun.kick svg{animation:kick .09s ease-out}
+@keyframes kick{0%{transform:translateX(0)}35%{transform:translateX(22px)}100%{transform:translateX(0)}}
+#flash{position:fixed;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd27a 30%,rgba(255,140,40,0) 70%);opacity:0;pointer-events:none}
+#flash.on{animation:fl .08s linear}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#xh{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none}
+#xh i{position:absolute;background:var(--sig);box-shadow:0 0 4px rgba(0,0,0,.7)}
+#xh i:nth-child(1){left:22px;top:0;width:2px;height:15px}#xh i:nth-child(2){left:22px;bottom:0;width:2px;height:15px}
+#xh i:nth-child(3){top:22px;left:0;height:2px;width:15px}#xh i:nth-child(4){top:22px;right:0;height:2px;width:15px}
+#hm{position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;opacity:0}
+#hm.on{animation:hm .28s ease-out}
+#hm i{position:absolute;left:30px;top:6px;width:4px;height:52px;background:#fff;border-radius:2px}
+#hm i:nth-child(1){transform:rotate(45deg)}#hm i:nth-child(2){transform:rotate(-45deg)}
+#hm.kill i{background:var(--hit)}#hm.shield i{background:#8a9490}
+@keyframes hm{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.25)}}
+#killtxt{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(44px,12vh,84px);font-weight:700;color:var(--hit);text-shadow:0 2px 12px rgba(0,0,0,.8);pointer-events:none;opacity:0}
+#killtxt.on{animation:kt 1.2s ease-out}
+@keyframes kt{0%{opacity:0;transform:translateX(-50%) scale(1.5)}15%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+.hud{position:fixed;background:var(--dim);border-radius:6px;padding:6px 12px;pointer-events:none;font-weight:700}
+#ammo{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));font-size:26px}
+#ammo small{font-size:14px;opacity:.7;margin-left:6px}
+#kills{right:calc(14px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));font-size:18px}
+#tgt{left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:230px;text-align:center;font-size:14px}
+#bar{height:10px;background:rgba(255,255,255,.18);border-radius:5px;margin-top:5px;overflow:hidden}
+#bar b{display:block;height:100%;width:100%;background:var(--sig);transition:width .12s}
+#note{left:calc(14px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));font-size:13px;max-width:34vw}
+.btn{position:fixed;border:0;border-radius:8px;background:var(--dim);color:var(--ink);font:700 16px inherit;font-family:inherit;padding:12px 16px}
+#rl{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+#mh{left:calc(14px + env(safe-area-inset-left,0px));top:42%}
+#mb{left:calc(14px + env(safe-area-inset-left,0px));top:calc(42% + 56px)}
+#start{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5;overflow:auto}
+#start .box{max-width:560px;width:100%}
+h1{font-size:34px;margin:0 0 6px}
+p.sub{margin:0 0 18px;opacity:.78;line-height:1.5}
+.modes{display:flex;gap:10px;margin-bottom:16px}
+.mode{flex:1;border:2px solid #31403a;border-radius:10px;padding:12px;background:transparent;color:var(--ink);font-family:inherit;text-align:left;font-size:14px;line-height:1.4}
+.mode b{display:block;font-size:18px;margin-bottom:3px}
+.mode.sel{border-color:var(--sig);background:rgba(126,232,210,.1)}
+#go{width:100%;border:0;border-radius:10px;background:var(--sig);color:#07201a;font:700 20px inherit;font-family:inherit;padding:15px}
+#msg{margin-top:12px;min-height:20px;color:#ffb3a8;font-size:14px}
+#rot{position:fixed;inset:0;background:var(--bg);z-index:9;display:none;align-items:center;justify-content:center;font-size:22px;font-weight:700;text-align:center;padding:20px}
+@media (orientation:portrait){#rot{display:flex}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="cv"></canvas>
+<div id="stage"></div>
+<div id="gun"><svg viewBox="0 0 400 64" preserveAspectRatio="none"><g fill="#1b2125" stroke="#5d6a70" stroke-width="2"><rect x="0" y="25" width="150" height="9"/><rect x="16" y="14" width="6" height="12"/><rect x="120" y="19" width="115" height="22" rx="3"/><rect x="225" y="14" width="85" height="30" rx="3"/><polygon points="245,44 270,44 262,64 238,64"/><polygon points="305,18 400,12 400,52 305,44"/></g><rect x="130" y="25" width="90" height="3" fill="#3a464c"/></svg></div>
+<div id="flash"></div>
+<div id="xh"><i></i><i></i><i></i><i></i></div>
+<div id="hm"><i></i><i></i></div>
+<div id="killtxt">처치</div>
+<div class="hud" id="ammo"><span id="am">20</span><small>/ ∞</small></div>
+<div class="hud" id="kills">처치 0</div>
+<div class="hud" id="tgt" hidden><span id="tn">상대</span> <span id="th">150</span><div id="bar"><b id="bf"></b></div></div>
+<div class="hud" id="note" hidden></div>
+<button class="btn" id="rl">재장전</button>
+<button class="btn" id="mh" hidden>머리 명중</button>
+<button class="btn" id="mb" hidden>몸 명중</button>
+
+<div id="start"><div class="box">
+<h1>AR 서바이벌 사격</h1>
+<p class="sub">폰을 가로로 들고 친구를 조준해서 화면을 누르면 발사돼요. 상대 체력 150을 모두 깎으면 처치예요.</p>
+<div class="modes">
+<button class="mode sel" data-m="many"><b>일반 모드</b>여러 명이 보여도 돼요. 화면에서 3초 사라지면 그 사람 체력은 초기화돼요.</button>
+<button class="mode" data-m="one"><b>1대1 모드</b>상대 한 명만 따라가요. 사라졌다 나타나도 체력이 이어져요.</button>
+</div>
+<button id="go">시작하기</button>
+<div id="msg"></div>
+<p class="sub" style="margin-top:14px;font-size:13px">시작하면 카메라 권한을 허용해 주세요. 영상은 폰 밖으로 나가지 않아요.</p>
+</div></div>
+<div id="rot">폰을 가로로 돌려 주세요</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const MAG=20,HP=150,DB=15,DH=25,RATE=125,INV=5000,FORGET=3000,RELOAD=2000;
+let mode='many',running=false,ammo=MAG,reloading=false,kills=0,tracks=[],nid=1,model=null,fallback=false,down=false,lastShot=0,focus=null,focusAt=0,actx=null;
+const vid=$('cam'),cv=$('cv'),ctx=cv.getContext('2d'),gun=$('gun');
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mode=b.dataset.m});
+
+function layout(){
+  const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,2);
+  const mx=W/2+6,my=H/2+22,bx=W+30,by=H+40,L=Math.hypot(bx-mx,by-my),a=Math.atan2(by-my,bx-mx);
+  gun.style.cssText=`width:${L}px;height:64px;left:${mx}px;top:${my-32}px;transform:rotate(${a}rad)`;
+  const f=$('flash');f.style.left=mx+'px';f.style.top=my+'px';
+  cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize',layout);layout();
+
+function scr(b){const vw=vid.videoWidth||1,vh=vid.videoHeight||1,W=innerWidth,H=innerHeight,s=Math.max(W/vw,H/vh);
+  return{x:b[0]*s+(W-vw*s)/2,y:b[1]*s+(H-vh*s)/2,w:b[2]*s,h:b[3]*s}}
+
+function beep(){
+  if(!actx)return;const n=actx.sampleRate*.09,buf=actx.createBuffer(1,n,actx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const s=actx.createBufferSource(),f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;
+  s.buffer=buf;s.connect(f);f.connect(actx.destination);s.start();
+}
+function pop(id,cls){const e=$(id);e.className='';if(cls)e.classList.add(cls);void e.offsetWidth;e.classList.add('on')}
+
+function mkTrack(box){const t={id:nid++,box,hp:HP,seen:performance.now(),inv:0};tracks.push(t);return t}
+function update(p){
+  const now=performance.now();
+  if(mode==='one'){
+    let t=tracks[0]||mkTrack(null);
+    if(p.length){const vx=vid.videoWidth/2,vy=vid.videoHeight/2;
+      let best=p[0],bd=1e9;for(const d of p){const dx=d.bbox[0]+d.bbox[2]/2-vx,dy=d.bbox[1]+d.bbox[3]/2-vy,q=dx*dx+dy*dy;if(q<bd){bd=q;best=d}}
+      t.box=best.bbox;t.seen=now}
+  }else{
+    const used=new Set();
+    for(const d of p){
+      const cx=d.bbox[0]+d.bbox[2]/2,cy=d.bbox[1]+d.bbox[3]/2,lim=Math.max(d.bbox[2],d.bbox[3])*.6;
+      let bt=null,bd=lim;
+      for(const t of tracks){if(used.has(t)||!t.box)continue;const q=Math.hypot(t.box[0]+t.box[2]/2-cx,t.box[1]+t.box[3]/2-cy);if(q<bd){bd=q;bt=t}}
+      if(!bt)bt=mkTrack(d.bbox);bt.box=d.bbox;bt.seen=now;used.add(bt);
+    }
+    tracks=tracks.filter(t=>now-t.seen<FORGET||now<t.inv);
+  }
+}
+async function detectLoop(){
+  if(!running||fallback)return;
+  try{const p=(await model.detect(vid,6)).filter(d=>d.class==='person'&&d.score>.5);update(p)}catch(e){}
+  setTimeout(detectLoop,100);
+}
+async function loadModel(){
+  const note=$('note');note.hidden=false;note.textContent='사람 감지 준비 중…';
+  try{
+    if(!window.cocoSsd)throw 0;
+    model=await Promise.race([cocoSsd.load({base:'lite_mobilenet_v2'}),new Promise((_,r)=>setTimeout(r,25000))]);
+    note.textContent='사람 감지 켜짐';setTimeout(()=>note.hidden=true,2500);detectLoop();
+  }catch(e){
+    fallback=true;tracks=[{id:0,box:null,hp:HP,seen:0,inv:0}];
+    note.textContent='사람 감지를 불러오지 못했어요. 쏜 뒤 맞았다면 아래 버튼으로 직접 판정하세요.';
+    $('mh').hidden=false;$('mb').hidden=false;
+  }
+}
+
+function damage(t,head){
+  const now=performance.now();focus=t;focusAt=now;
+  if(now<t.inv){pop('hm','shield');return}
+  t.hp=Math.max(0,t.hp-(head?DH:DB));
+  if(t.hp<=0){t.inv=now+INV;kills++;pop('hm','kill');pop('killtxt','');if(navigator.vibrate)navigator.vibrate([40,40,80])}
+  else pop('hm','');
+}
+function reload(){
+  if(reloading||ammo===MAG)return;reloading=true;$('am').textContent='재장전';
+  setTimeout(()=>{ammo=MAG;reloading=false},RELOAD);
+}
+function shoot(){
+  const now=performance.now();
+  if(!running||reloading||now-lastShot<RATE)return;
+  if(ammo<=0){reload();return}
+  lastShot=now;ammo--;beep();pop('flash','');
+  gun.classList.remove('kick');void gun.offsetWidth;gun.classList.add('kick');
+  if(navigator.vibrate)navigator.vibrate(15);
+  if(!fallback){
+    const cx=innerWidth/2,cy=innerHeight/2;
+    for(const t of tracks){
+      if(!t.box||now-t.seen>350)continue;
+      const r=scr(t.box);
+      if(cx>=r.x&&cx<=r.x+r.w&&cy>=r.y&&cy<=r.y+r.h){damage(t,cy<r.y+r.h*.2);break}
+    }
+  }
+  if(ammo===0)reload();
+}
+
+const st=$('stage');
+st.addEventListener('pointerdown',e=>{down=true;shoot()});
+['pointerup','pointercancel','pointerleave'].forEach(n=>st.addEventListener(n,()=>down=false));
+$('rl').addEventListener('pointerdown',e=>{e.stopPropagation();reload()});
+$('mh').addEventListener('pointerdown',e=>{e.stopPropagation();damage(tracks[0],true)});
+$('mb').addEventListener('pointerdown',e=>{e.stopPropagation();damage(tracks[0],false)});
+
+function frame(){
+  if(!running)return;requestAnimationFrame(frame);
+  const now=performance.now(),W=innerWidth,H=innerHeight;
+  if(down)shoot();
+  for(const t of tracks)if(t.hp<=0&&now>=t.inv)t.hp=HP;
+  ctx.clearRect(0,0,W,H);
+  if(!fallback){
+    for(const t of tracks){
+      if(!t.box||now-t.seen>400)continue;
+      const r=scr(t.box),inv=now<t.inv,c=inv?'#8a9490':'#7ee8d2',k=Math.min(18,r.w/4);
+      ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();
+      ctx.moveTo(r.x,r.y+k);ctx.lineTo(r.x,r.y);ctx.lineTo(r.x+k,r.y);
+      ctx.moveTo(r.x+r.w-k,r.y);ctx.lineTo(r.x+r.w,r.y);ctx.lineTo(r.x+r.w,r.y+k);
+      ctx.moveTo(r.x+r.w,r.y+r.h-k);ctx.lineTo(r.x+r.w,r.y+r.h);ctx.lineTo(r.x+r.w-k,r.y+r.h);
+      ctx.moveTo(r.x+k,r.y+r.h);ctx.lineTo(r.x,r.y+r.h);ctx.lineTo(r.x,r.y+r.h-k);ctx.stroke();
+      ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(r.x,r.y-9,r.w,5);
+      ctx.fillStyle=inv?'#8a9490':(t.hp>45?'#7ee8d2':'#ff4d3d');ctx.fillRect(r.x,r.y-9,r.w*t.hp/HP,5);
+      if(inv){ctx.fillStyle='#eef3ec';ctx.font='700 13px sans-serif';ctx.fillText('무적',r.x,r.y-14)}
+    }
+  }
+  if(!reloading)$('am').textContent=ammo;
+  $('kills').textContent='처치 '+kills;
+  const tg=$('tgt');
+  if(focus&&now-focusAt<3000){tg.hidden=false;$('th').textContent=focus.hp;$('bf').style.width=(focus.hp/HP*100)+'%'}else tg.hidden=true;
+}
+
+$('go').onclick=async()=>{
+  const msg=$('msg');msg.textContent='';
+  try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=s;await vid.play();
+  }catch(e){msg.textContent='카메라를 켤 수 없어요. 브라우저 설정에서 카메라 권한을 허용하거나, 링크를 브라우저 새 탭에서 열어 주세요.';return}
+  try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}
+  $('start').hidden=true;running=true;layout();requestAnimationFrame(frame);loadModel();
+};
+</script>
+</body>
+</html>
